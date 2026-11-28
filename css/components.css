@@ -1,0 +1,472 @@
+/* ============================================================
+   Coffee Atlas — 部品（コンポーネント）層
+   すべてデザイントークンだけを参照する。
+   ここに書いた部品を画面側で使い回す。
+   ============================================================ */
+
+/* ---------- 基底 ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{
+  margin:0;height:100%;overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-sans);
+  font-size:var(--fs-md);
+  line-height:var(--lh-base);
+  letter-spacing:var(--ls-normal);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"palt" 1;
+}
+button,select,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;color:inherit}
+
+/* 数値は必ず等幅で桁を揃える */
+.tnum,dd,.entry-score,.rating-value,.stat-value{
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;
+}
+
+/* 視覚的に隠す（読み上げには残す） */
+.vh{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ---------- 見出し・眉 ---------- */
+.eyebrow{
+  display:flex;align-items:center;gap:var(--sp-2);
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);
+  line-height:var(--lh-snug);
+  letter-spacing:var(--ls-wider);
+  text-transform:uppercase;
+  color:var(--text-3);
+  margin:0 0 var(--sp-3);
+}
+.eyebrow::after{content:'';flex:1;height:1px;background:var(--line-subtle)}
+
+h1,h2,h3,h4{margin:0;font-weight:500;line-height:var(--lh-tight);letter-spacing:var(--ls-tight)}
+h1{font-family:var(--font-serif);font-size:var(--fs-xl);font-weight:400}
+h2{font-size:var(--fs-lg)}
+h3{font-size:var(--fs-md);font-weight:600;letter-spacing:var(--ls-normal)}
+h4{font-size:var(--fs-xs);font-weight:600;letter-spacing:var(--ls-wide);text-transform:uppercase;color:var(--text-3)}
+
+p{margin:0}
+
+/* ---------- ボタン ---------- */
+.btn{
+  --btn-bg: transparent;
+  --btn-fg: var(--text);
+  --btn-bd: var(--line-strong);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:32px;padding:0 var(--sp-3);
+  background:var(--btn-bg);color:var(--btn-fg);
+  border:1px solid var(--btn-bd);border-radius:var(--r-md);
+  font-size:var(--fs-sm);font-weight:500;
+  white-space:nowrap;
+  transition:background-color var(--dur-fast) var(--ease-out),
+             border-color var(--dur-fast) var(--ease-out),
+             color var(--dur-fast) var(--ease-out),
+             box-shadow var(--dur-fast) var(--ease-out);
+}
+.btn:hover{background:var(--surface-sunk);border-color:var(--text-3)}
+.btn:active{background:var(--line-subtle);transform:translateY(0.5px)}
+.btn[disabled],.btn[aria-disabled="true"]{
+  opacity:.45;cursor:not-allowed;pointer-events:none;
+}
+
+.btn--primary{
+  --btn-bg: var(--accent);
+  --btn-fg: var(--text-invert);
+  --btn-bd: var(--accent);
+  font-weight:600;
+}
+.btn--primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+.btn--primary:active{background:var(--accent-strong)}
+
+.btn--quiet{
+  --btn-bd: transparent;
+  color:var(--text-2);
+}
+.btn--quiet:hover{background:var(--surface-sunk);color:var(--text)}
+
+.btn--danger{
+  --btn-bd: var(--danger-wash);
+  color:var(--danger);
+}
+.btn--danger:hover{background:var(--danger-wash);border-color:var(--danger)}
+
+/* 文字だけのリンク。ただしタップ領域は確保する */
+.link-btn{
+  display:inline-flex;align-items:center;gap:var(--sp-1);
+  min-height:28px;padding:0 var(--sp-1);
+  color:var(--text-2);font-size:var(--fs-sm);
+  border-radius:var(--r-sm);
+  transition:color var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out);
+}
+.link-btn:hover{color:var(--accent-strong);background:var(--accent-wash)}
+
+/* ---------- フォーカス（キーボードのみ） ---------- */
+:focus{outline:none}
+:focus-visible{
+  outline:2px solid var(--accent-strong);
+  outline-offset:2px;
+}
+.btn:focus-visible,
+.link-btn:focus-visible{
+  outline:2px solid var(--accent-strong);
+  outline-offset:2px;
+}
+
+/* ---------- バッジ ---------- */
+.badge{
+  display:inline-flex;align-items:center;gap:3px;
+  height:18px;padding:0 5px;
+  border-radius:var(--r-sm);
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);font-weight:500;
+  line-height:1;
+  letter-spacing:var(--ls-normal);
+  white-space:nowrap;
+  background:var(--surface-sunk);color:var(--text-2);
+  border:1px solid transparent;
+}
+.badge--accent{background:var(--accent-wash);color:var(--accent-strong);border-color:var(--accent-line)}
+.badge--ok{background:var(--ok-wash);color:var(--ok)}
+.badge--warn{background:var(--warn-wash);color:var(--warn)}
+.badge--danger{background:var(--danger-wash);color:var(--danger)}
+.badge--outline{background:transparent;border-color:var(--line-strong);color:var(--text-2)}
+
+/* 数だけを示す小さなカウンタ */
+.count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:16px;height:16px;padding:0 4px;
+  border-radius:var(--r-sm);
+  background:var(--surface-sunk);
+  color:var(--text-3);
+  font-family:var(--font-mono);font-size:var(--fs-2xs);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---------- 点（状態表示） ---------- */
+.dot{
+  width:6px;height:6px;border-radius:var(--r-full);
+  flex:0 0 auto;background:var(--text-3);
+}
+.dot--ok{background:var(--ok)}
+.dot--warn{background:var(--warn)}
+.dot--danger{background:var(--danger)}
+
+/* ---------- 入力欄 ---------- */
+.field{
+  display:flex;flex-direction:column;gap:6px;
+  min-width:0;
+}
+.field > label,
+.field-label{
+  display:flex;align-items:baseline;gap:var(--sp-1);
+  font-size:var(--fs-xs);
+  line-height:var(--lh-snug);
+  color:var(--text-3);
+}
+.field-label .req{
+  display:inline-block;
+  padding:1px 4px;
+  background:var(--accent-wash);
+  color:var(--accent-strong);
+  border:1px solid var(--accent-line);
+  border-radius:3px;
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:.04em;
+  line-height:1.4;
+  flex:0 0 auto;
+}
+/* .field > label 内の必須表記も同じ見た目に */
+.field > label .req{
+  display:inline-block;
+  padding:1px 4px;
+  background:var(--accent-wash);
+  color:var(--accent-strong);
+  border:1px solid var(--accent-line);
+  border-radius:3px;
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:.04em;
+  line-height:1.4;
+  flex:0 0 auto;
+}
+.field-label .opt,
+.field > label .opt{
+  color:var(--text-3);
+  font-size:9px;
+  letter-spacing:.04em;
+  opacity:.85;
+  flex:0 0 auto;
+}
+
+.input,
+.field input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+.field select,
+.field textarea{
+  width:100%;
+  min-height:34px;
+  padding:var(--sp-2) var(--sp-2);
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:var(--r-md);
+  font-size:var(--fs-md);
+  line-height:var(--lh-snug);
+  transition:border-color var(--dur-fast) var(--ease-out),
+             box-shadow var(--dur-fast) var(--ease-out),
+             background-color var(--dur-fast) var(--ease-out);
+}
+.field textarea{min-height:64px;resize:vertical;line-height:var(--lh-base)}
+.field select{
+  appearance:none;cursor:pointer;
+  padding-right:26px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='6'><path d='M1 1l3.5 3.5L8 1' fill='none' stroke='%236F6455' stroke-width='1.3' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;
+  background-position:right 9px center;
+}
+.input:hover,
+.field input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):hover,
+.field select:hover,.field textarea:hover{
+  border-color:var(--line-strong);
+}
+.input:focus,
+.field input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):focus,
+.field select:focus,.field textarea:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-wash);
+  outline:none;
+}
+/* エラー時 */
+.field.is-invalid .input,
+.field.is-invalid input,
+.field.is-invalid select,
+.field.is-invalid textarea{
+  border-color:var(--danger);
+  background:var(--danger-wash);
+}
+.field.is-invalid .input:focus,
+.field.is-invalid input:focus{
+  box-shadow:0 0 0 3px var(--danger-wash);
+}
+::placeholder{color:var(--text-3);opacity:.72}
+
+.field-error{
+  display:flex;align-items:center;gap:var(--sp-1);
+  font-size:var(--fs-xs);
+  color:var(--danger);
+  line-height:var(--lh-snug);
+}
+.field-error[hidden]{display:none}
+.field-error::before{content:'!';font-family:var(--font-mono);font-weight:600}
+.field-hint{
+  font-size:var(--fs-2xs);
+  color:var(--text-3);
+  line-height:var(--lh-snug);
+}
+
+/* ---------- カード面 ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-md);
+}
+.card--pad{padding:var(--sp-4)}
+
+/* ---------- スケルトン（読み込み中の骨組み） ---------- */
+@keyframes skeleton-pulse{
+  0%  {opacity:.55}
+  50% {opacity:.9}
+  100%{opacity:.55}
+}
+.skeleton{
+  background:var(--surface-sunk);
+  border-radius:var(--r-sm);
+  animation:skeleton-pulse 1.5s var(--ease-in-out) infinite;
+}
+@media (prefers-reduced-motion:reduce){
+  .skeleton{animation:none;opacity:.7}
+}
+.skeleton-line{height:10px;margin-bottom:var(--sp-2)}
+.skeleton-line:last-child{margin-bottom:0;width:62%}
+.skeleton-block{height:56px;border-radius:var(--r-md)}
+
+/* 一覧のスケルトン行 */
+.sk-row{
+  display:flex;gap:var(--sp-3);align-items:flex-start;
+  padding:var(--sp-3) var(--sp-4);
+  border-bottom:1px solid var(--line-subtle);
+}
+.sk-date{width:34px;height:26px;flex:0 0 auto}
+.sk-body{flex:1;min-width:0}
+
+/* ---------- 進捗バー ---------- */
+.progress{
+  height:3px;width:100%;
+  background:var(--surface-sunk);
+  border-radius:var(--r-full);
+  overflow:hidden;
+}
+.progress > span{
+  display:block;height:100%;
+  background:var(--accent);
+  border-radius:var(--r-full);
+  transition:width var(--dur-slow) var(--ease-out);
+}
+/* 上部に細く出す不確定の進捗 */
+.progress-bar{
+  position:fixed;left:0;top:0;right:0;height:2px;z-index:var(--z-toast);
+  background:transparent;pointer-events:none;
+  opacity:0;transition:opacity var(--dur-fast) var(--ease-out);
+}
+.progress-bar.is-on{opacity:1}
+.progress-bar > span{
+  display:block;height:100%;width:30%;
+  background:var(--accent);
+  animation:progress-slide 1.1s var(--ease-in-out) infinite;
+}
+@keyframes progress-slide{
+  0%  {transform:translateX(-100%)}
+  100%{transform:translateX(400%)}
+}
+@media (prefers-reduced-motion:reduce){
+  .progress-bar > span{animation:none;width:100%;opacity:.5}
+}
+
+/* ---------- ツールチップ（CSSのみ） ---------- */
+[data-tip]{position:relative}
+[data-tip]::after{
+  content:attr(data-tip);
+  position:absolute;left:50%;bottom:calc(100% + 6px);
+  transform:translate(-50%, 2px);
+  padding:4px var(--sp-2);
+  background:var(--text);color:var(--text-invert);
+  font-family:var(--font-sans);font-size:var(--fs-2xs);
+  line-height:1.4;white-space:nowrap;
+  border-radius:var(--r-sm);
+  opacity:0;pointer-events:none;
+  transition:opacity var(--dur-fast) var(--ease-out),
+             transform var(--dur-fast) var(--ease-out);
+  z-index:var(--z-popover);
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after{
+  opacity:1;transform:translate(-50%, 0);
+}
+
+/* ---------- トースト ---------- */
+.toasts{
+  position:fixed;bottom:var(--sp-4);left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;gap:var(--sp-2);align-items:center;
+  z-index:var(--z-toast);pointer-events:none;
+}
+.toast{
+  display:flex;align-items:center;gap:var(--sp-2);
+  padding:var(--sp-2) var(--sp-4);
+  background:var(--text);color:var(--text-invert);
+  border-radius:var(--r-md);
+  font-size:var(--fs-sm);
+  box-shadow:var(--shadow-md);
+  animation:toast-in var(--dur-base) var(--ease-out);
+}
+.toast--bad{background:var(--danger)}
+.toast--ok{background:var(--ok)}
+@keyframes toast-in{
+  from{opacity:0;transform:translateY(6px) scale(.98)}
+  to  {opacity:1;transform:translateY(0) scale(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast{animation:none}
+}
+
+/* ---------- 空状態 ---------- */
+.empty-wrap{padding:0}
+.empty-wrap > .empty{padding:var(--sp-8) var(--sp-5) var(--sp-6)}
+
+.empty{
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding:var(--sp-8) var(--sp-6);
+  max-width:38ch;
+  /* 日本語は単語で折り返さないので、見出しの孤立を防ぐ */
+  word-break:auto-phrase;
+  line-break:strict;
+}
+.empty-mark{
+  width:32px;height:32px;margin-bottom:var(--sp-4);
+  color:var(--line-strong);
+}
+.empty-title{
+  font-family:var(--font-serif);
+  font-size:var(--fs-xl);
+  line-height:var(--lh-tight);
+  letter-spacing:var(--ls-tight);
+  margin:0 0 var(--sp-2);
+  /* 「ん」だけが次行に落ちるのを防ぐ。
+     入りきらない場合は語を割らずに折り返し、それでも溢れるなら
+     親の幅に合わせて1行に収める。 */
+  text-wrap:balance;
+  word-break:keep-all;
+  overflow-wrap:normal;
+  hyphens:none;
+  /* 日本語の見出しは文節で折る */
+  line-break:strict;
+}
+.empty-text{
+  font-size:var(--fs-md);
+  line-height:var(--lh-base);
+  color:var(--text-2);
+  margin:0 0 var(--sp-5);
+  word-break:auto-phrase;
+  line-break:strict;
+}
+.empty-steps{
+  width:100%;margin:0 0 var(--sp-5);padding:0;list-style:none;
+  border-top:1px solid var(--line-subtle);
+}
+.empty-steps li{
+  position:relative;
+  padding:var(--sp-3) 0 var(--sp-3) var(--sp-8);
+  font-size:var(--fs-sm);
+  line-height:var(--lh-snug);
+  color:var(--text-2);
+  border-bottom:1px solid var(--line-subtle);
+  counter-increment:step;
+}
+.empty-steps{counter-reset:step}
+.empty-steps li::before{
+  content:counter(step);
+  position:absolute;left:0;top:var(--sp-3);
+  width:18px;height:18px;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line-strong);
+  border-radius:var(--r-sm);
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);
+  color:var(--text-3);
+  line-height:1;
+}
+.empty-steps li b{color:var(--text);font-weight:600}
+.empty-actions{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.empty-note{
+  margin:var(--sp-4) 0 0;
+  font-size:var(--fs-xs);
+  color:var(--text-3);
+  line-height:var(--lh-snug);
+}
+
+/* ---------- 汎用ユーティリティ ---------- */
+.sr-sep{width:1px;height:10px;background:var(--line-strong);flex:0 0 auto}
+.muted{color:var(--text-3)}
+.tight{line-height:var(--lh-tight)}
+.nowrap{white-space:nowrap}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-hidden{display:none!important}

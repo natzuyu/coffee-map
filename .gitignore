@@ -1,0 +1,14 @@
+# 端末ごとの設定（APIキーなど）。公開しない
+js/settings.js
+
+# 起動用（Windows のローカル専用。公開サイトには不要）
+起動.bat
+
+# 開発中のメモ
+preview.png
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

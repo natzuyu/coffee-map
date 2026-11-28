@@ -1,0 +1,127 @@
+/* ============================================================
+   Coffee Atlas — デザイントークン
+   ここだけを直せばアプリ全体の見た目が変わるようにする。
+   個別のルールで色・余白・文字サイズを直接書かない。
+   ============================================================ */
+
+:root{
+  /* ---------- 面（下から上へ） ----------
+     ページ地 → カード → 沈んだ面 → 浮いた面 の4層だけ。 */
+  --bg:            #F4F0E6;   /* ページ地（紙） */
+  --surface:       #FBF8F1;   /* カード・パネル（紙の上に置いた紙） */
+  --surface-sunk:  #EAE4D6;   /* 沈んだ面（入力欄の地、トラック） */
+  --surface-float: #FFFFFF;   /* いちばん上の面（ポップオーバー・モーダル） */
+
+  /* ---------- 線 ----------
+     3段階。弱い区切り→標準の罫→強い縁。 */
+  --line-subtle: #E4DDCE;
+  --line:        #D8D0BE;
+  --line-strong: #BFB4A0;
+
+  /* ---------- 文字 ----------
+     紙に対して AA(4.5:1) 以上を満たすことを実測済み。 */
+  --text:        #1F1A15;   /* 15.16:1 */
+  --text-2:      #4B443A;   /*  8.44:1 */
+  --text-3:      #6F6455;   /*  5.08:1 */
+  --text-invert: #FBF8F1;
+
+  /* ---------- アクセント（焦がし茶） ---------- */
+  --accent:        #9A4A2C;  /* 白文字との比 6.19:1 */
+  --accent-strong: #6E3320;  /* 濃い方。押下・フォーカス */
+  --accent-wash:   #EFE0D6;  /* 面に敷く淡い色 */
+  --accent-line:   #D9BCA9;
+
+  /* ---------- 意味を持つ色 ---------- */
+  --ok:      #3D6B4F;
+  --ok-wash: #E3EDE5;
+  --warn:    #8A6212;
+  --warn-wash:#F5EBD6;
+  --danger:  #9A3B2B;
+  --danger-wash:#F4E3DF;
+
+  /* ---------- 余白（4px グリッド） ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10:40px;
+  --sp-12:48px;
+  --sp-16:64px;
+
+  /* ---------- 角丸（階層で3種のみ） ---------- */
+  --r-sm: 3px;    /* バッジ・小さな面 */
+  --r-md: 5px;    /* ボタン・入力欄・カード */
+  --r-lg: 8px;    /* モーダル・大きな面 */
+  --r-full: 999px;/* 丸（アバター・点） */
+
+  /* ---------- 文字（6段階。8px の整数倍の近傍に寄せる） ---------- */
+  --fs-2xs: 11px;  /* 眉・単位・補助ラベル */
+  --fs-xs:  12px;  /* 注記・メタ情報 */
+  --fs-sm:  13px;  /* 一覧の副次テキスト */
+  --fs-md:  14px;  /* 本文・入力値 */
+  --fs-lg:  17px;  /* 小見出し・強調値 */
+  --fs-xl:  24px;  /* 見出し */
+  --fs-2xl: 32px;  /* 大きな数値・主見出し */
+
+  /* ---------- 行間 ---------- */
+  --lh-tight: 1.25;  /* 見出し */
+  --lh-snug:  1.45;  /* 一覧・ラベル */
+  --lh-base:  1.65;  /* 本文 */
+
+  /* ---------- 字間 ---------- */
+  --ls-tight: -0.01em;  /* 大きな見出しを詰める */
+  --ls-normal: 0;
+  --ls-wide:  0.06em;   /* 眉・オールキャップス */
+  --ls-wider: 0.12em;
+
+  /* ---------- 影（2種のみ） ---------- */
+  --shadow-sm: 0 1px 2px rgba(31,26,21,.06);
+  --shadow-md: 0 2px 4px rgba(31,26,21,.07), 0 8px 20px rgba(31,26,21,.07);
+  --shadow-lg: 0 4px 8px rgba(31,26,21,.08), 0 16px 40px rgba(31,26,21,.12);
+
+  /* ---------- 動き ---------- */
+  --dur-fast:  120ms;
+  --dur-base:  180ms;
+  --dur-slow:  240ms;
+  --ease-out:  cubic-bezier(.22,.61,.36,1);
+  --ease-in-out: cubic-bezier(.4,0,.2,1);
+
+  /* ---------- 階層（z-index を一箇所で管理） ---------- */
+  --z-map:      1;
+  --z-legend:  10;
+  --z-panel:   20;
+  --z-detail:  30;
+  --z-sheet:   40;
+  --z-popover: 60;
+  --z-modal:   70;
+  --z-toast:   80;
+
+  /* ---------- 既定の枠線・書体 ---------- */
+  --font-sans: "Yu Gothic UI", "YuGothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+  --font-serif: "Newsreader", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+/* ============================================================
+   後方互換のエイリアス
+   既存のルールが var(--paper) などを参照しているので同じ値に繋ぐ。
+   新規のルールは上の新しい名前を使うこと。
+   ============================================================ */
+:root{
+  --paper:       #F4F0E6;
+  --paper-card:  #FBF8F1;
+  --paper-sunk:  #EAE4D6;
+  --rule:        #D8D0BE;
+  --rule-strong: #BFB4A0;
+  --ink:         #1F1A15;
+  --ink-2:       #4B443A;
+  --ink-3:       #6F6455;
+  --accent-ink:  #6E3320;
+  --shadow-lift: 0 1px 2px rgba(31,26,21,.10), 0 2px 8px rgba(31,26,21,.06);
+  --sans:  "Yu Gothic UI", "YuGothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+  --serif: "Newsreader", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --mono:  "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
