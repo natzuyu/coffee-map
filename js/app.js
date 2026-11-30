@@ -1,5 +1,5 @@
 /* ============================================================
-   app.js — 珈琲行脚
+   app.js — コーヒーマップ
    画面の組み立てと操作。データの保存は store.js。
    ============================================================ */
 (function () {
@@ -2229,7 +2229,7 @@
       '</div>';
 
     openSheet('設定', body,
-      '<span class="set-version">珈琲行脚 2.0 ・ 記録はこのパソコンの中だけに保存されます</span>' +
+      '<span class="set-version">コーヒーマップ 2.0 ・ 記録はこのパソコンの中だけに保存されます</span>' +
       '<button class="btn-quiet" data-m="cancel" type="button">閉じる</button>');
 
     $('#s_style').onchange = (e) => {

@@ -1,6 +1,6 @@
 {
-  "name": "珈琲行脚",
-  "short_name": "珈琲行脚",
+  "name": "コーヒーマップ",
+  "short_name": "コーヒーマップ",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F4F0E6",

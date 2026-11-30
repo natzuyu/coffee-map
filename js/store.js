@@ -145,7 +145,7 @@ window.Store = (function () {
     if (!window.showSaveFilePicker) throw new Error('NO_FS');
     const handle = await window.showSaveFilePicker({
       suggestedName: suggestName || 'coffee-data.json',
-      types: [{ description: '珈琲行脚 データ', accept: { 'application/json': ['.json'] } }]
+      types: [{ description: 'コーヒーマップ データ', accept: { 'application/json': ['.json'] } }]
     });
     await idbSet('saveFile', handle);
     return handle;

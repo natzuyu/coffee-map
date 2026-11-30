@@ -1,4 +1,4 @@
-# 珈琲行脚（きっさ あんぎゃ）— 飲んだコーヒーの記録
+# コーヒーマップ— 飲んだコーヒーの記録
 
 飲んだコーヒーのパッケージから **産地・精製方法・焙煎所** を書き留めて、世界地図に自分の足跡として並べるアプリです。写真も記録ごとに残せます。インストールしてオフラインでも動きます。
 
@@ -55,7 +55,7 @@ GitHub で新しいリポジトリを作ります（例: `kissa-angya`）。**Pu
 ```bash
 git init
 git add .
-git commit -m "珈琲行脚 はじめての公開"
+git commit -m "コーヒーマップ はじめての公開"
 git branch -M main
 git remote add origin https://github.com/<あなたのユーザー名>/kissa-angya.git
 git push -u origin main
