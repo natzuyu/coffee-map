@@ -1,24 +1,29 @@
 /* ============================================================
    sw.js — オフライン対応
    方針:
-   - アプリ本体は先にキャッシュして、オフラインでも起動できるようにする
-   - 地図タイルは「あとから来たものを貯める」方式。通信できない時は
-     キャッシュがあれば出し、無ければ静かに諦める(記録機能は止めない)
-   - 更新は次回起動で反映する。記録の途中で画面が入れ替わらないようにする
+   - アプリ本体（HTML/CSS/JS）はネットワーク優先。更新が必ず届く。
+     通信できないときだけキャッシュから出す（オフラインでも起動する）
+   - 地図タイルは「あとから来たものを貯める」方式
+   - フォント・アイコンは中身が変わらないのでキャッシュ優先
 
-   パスはすべて「sw.js からの相対」で書く。こうしておくと
-   github.io/<リポジトリ名>/ のようなサブディレクトリ配信でも、
-   ルート配信でも、同じファイルがそのまま動く。
+   なぜネットワーク優先なのか:
+   キャッシュ優先にすると、更新しても古い画面が出続ける。
+   Service Worker は古い版が動き続けるあいだ新しい版に切り替わらない
+   ことがあるため、「新しい版を見つけたら自動で読み直す」だけでは
+   取りこぼす。取得のたびに取りに行く方が確実で、オフラインも保てる。
+
+   パスはすべて「sw.js からの相対」で書く。github.io/<リポジトリ名>/
+   のようなサブディレクトリ配信でも、ルート配信でも同じものが動く。
    ============================================================ */
 
-const CACHE_NAME = 'atlas-app-v4';
-const TILE_CACHE = 'atlas-tiles-carto-v3';
+const CACHE_NAME = 'atlas-app-v5';
+const TILE_CACHE = 'atlas-tiles-carto-v4';
 
 /* この Service Worker が置かれている場所。サブパス配信の基準になる */
 const BASE = new URL('./', self.location.href);
 const abs = (p) => new URL(p, BASE).href;
 
-/* アプリの骨格。ここに挙げたものは初回にまとめて取得する */
+/* オフライン時に使う控え。初回にまとめて取得する */
 const SHELL = [
   './',
   'index.html',
@@ -50,7 +55,6 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     // 1枚失敗してもインストール全体を止めない
     await Promise.all(SHELL.map((url) => cache.add(url).catch(() => {})));
-    // 次の起動を待たずに有効化する(初回だけ)
     await self.skipWaiting();
   })());
 });
@@ -63,6 +67,18 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   })());
 });
+
+/* キャッシュから出しつつ、裏で新しいものを取りに行く */
+async function staleWhileRevalidate(req, cache) {
+  const hit = await cache.match(req);
+  const net = fetch(req).then((res) => {
+    if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+    return res;
+  }).catch(() => null);
+  if (hit) { net.catch(() => {}); return hit; }
+  const res = await net;
+  return res || Response.error();
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -95,19 +111,20 @@ self.addEventListener('fetch', (event) => {
   // 別オリジンはそのまま
   if (url.origin !== self.location.origin) return;
 
-  /* 画面遷移: ネットワーク優先。落ちたらキャッシュ。
-     更新した index.html が次回から必ず読まれるようにするため。 */
-  if (req.mode === 'navigate') {
+  /* アプリ本体: ネットワーク優先。
+     更新した内容が必ず届き、通信できないときだけキャッシュに落ちる。 */
+  const isAppFile = req.mode === 'navigate' ||
+    /\.(html|css|js|webmanifest)$/i.test(url.pathname) ||
+    url.pathname === BASE.pathname;
+
+  if (isAppFile) {
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
       try {
-        const res = await fetch(req);
-        if (res && res.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(req, res.clone()).catch(() => {});
-        }
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
         return res;
       } catch (e) {
-        const cache = await caches.open(CACHE_NAME);
         return (await cache.match(req)) ||
           (await cache.match(abs('index.html'))) ||
           (await cache.match(abs('./'))) ||
@@ -117,44 +134,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* それ以外の自前ファイル:
-     CSS と JS は「ネットワーク優先」。更新したのに古い画面が出続けるのを防ぐ。
-     取れないときだけキャッシュに落ちるので、オフラインでも動く。
-     フォントやアイコンは中身が変わらないので、キャッシュ優先のまま。 */
-  const isCode = /\.(css|js)$/i.test(url.pathname);
-
+  /* フォント・アイコン: キャッシュ優先（中身が変わらないため） */
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-
-    if (isCode) {
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-        return res;
-      } catch (e) {
-        const hit = await cache.match(req);
-        return hit || Response.error();
-      }
-    }
-
-    const hit = await cache.match(req);
-    if (hit) {
-      fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
-      return hit;
-    }
-    try {
-      const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-      return res;
-    } catch (e) {
-      return Response.error();
-    }
+    return staleWhileRevalidate(req, cache);
   })());
 });
 
 /* ページからの合図を受ける */
 self.addEventListener('message', (event) => {
-  // 新しい版に切り替えてよい、という合図
   if (event.data && event.data.type === 'skip-waiting') {
     self.skipWaiting();
     return;
