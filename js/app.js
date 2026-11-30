@@ -217,10 +217,17 @@
   const CARTO_ATTR = '地図 &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
     '&copy; <a href="https://carto.com/attributions">CARTO</a>';
 
+  /* ============================================================
+     地図の下地
+     3種類は実際に見た目が違うものだけを並べる。
+     - 淡色 … 陸は生成り、海は淡い水色。紙の台帳に一番馴染む
+     - 灰色 … 海が灰色で陸が白。色が最も少なく、点の色が引き立つ
+     - 濃色 … 黒地に白。暗い画面で使う。写真の記録と相性がよい
+     ============================================================ */
   const TILES = {
     relief: { url: cartoUrl('rastertiles/voyager_nolabels'), label: '淡色', attr: CARTO_ATTR, sub: CARTO_SUB },
-    terrain: { url: cartoUrl('rastertiles/voyager_nolabels'), label: '地勢', attr: CARTO_ATTR, sub: CARTO_SUB },
-    photo: { url: cartoUrl('dark_nolabels'), label: '濃色', attr: CARTO_ATTR, sub: CARTO_SUB }
+    terrain: { url: cartoUrl('rastertiles/light_nolabels'), label: '灰色', attr: CARTO_ATTR, sub: CARTO_SUB },
+    photo: { url: cartoUrl('rastertiles/dark_nolabels'), label: '濃色', attr: CARTO_ATTR, sub: CARTO_SUB }
   };
 
   function pageWidth() {
@@ -299,6 +306,15 @@
       clearTimeout(zoomingOffTimer);
       // 描き直しが済むのを待ってから、淡く戻す
       zoomingOffTimer = setTimeout(() => setZooming(false), 220);
+    });
+
+    /* 同じ産地の点は画面ピクセル基準でずらしているので、
+       拡大率が変わったら置き直す。移動のあいだは待って、
+       止まってから1回だけ描く（拡大縮小の最中に描くと重い）。 */
+    let reflowTimer = null;
+    map.on('zoomend moveend', () => {
+      clearTimeout(reflowTimer);
+      reflowTimer = setTimeout(() => { if (map && map._loaded) renderPoints(); }, 90);
     });
   }
 
@@ -571,17 +587,62 @@
     toast('地図を「' + TILES[next].label + '」にしました');
   }
 
-  /* 同じ地点の重なりを黄金角で散らす */
+  /* 同じ産地の記録が重ならないように、地図の上で少しずつずらす。
+     ずらす量は「画面のピクセル」で決める。緯度経度で固定すると、
+     拡大したときに間延びし、縮小したときに潰れて重なるため。
+
+     並べ方は「花びら」型。1件目は中心、2件目からは中心の周りを
+     時計回りに回りながら外へ広がる。何件飲んだ産地かが一目で分かる。 */
+
   function displayPositions(entries) {
-    const seen = {};
-    return entries.map((e) => {
+    if (!map) return entries.map((e) => [e.lat, e.lon]);
+
+    // 同じ場所とみなす単位（小数2桁 ≒ 1km 四方）
+    const groups = new Map();
+    entries.forEach((e, i) => {
       const key = (e.lat || 0).toFixed(2) + ',' + (e.lon || 0).toFixed(2);
-      const n = seen[key] || 0;
-      seen[key] = n + 1;
-      if (!n) return [e.lat, e.lon];
-      const ang = n * 2.399, dist = 0.05 + 0.024 * n;
-      return [e.lat + Math.sin(ang) * dist, e.lon + Math.cos(ang) * dist];
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(i);
     });
+
+    const out = entries.map((e) => [e.lat, e.lon]);
+
+    groups.forEach((idxs) => {
+      if (idxs.length === 1) return;
+
+      // 間隔は「一番大きい点の直径＋余白」で決める。全部が同じ大きさとは限らないので最大を取る
+      let maxR = 8;
+      idxs.forEach((i) => { maxR = Math.max(maxR, 5 + clamp(entries[i].rating || 5, 1, 10) * 0.62); });
+      const step = maxR * 2.15 + 3;
+
+      // 周ごとの定員。内側から 6, 12, 18 と増やす
+      const perRing = (ring) => (ring === 1 ? 6 : 6 * ring);
+
+      idxs.forEach((idx, n) => {
+        if (n === 0) return;                     // 1件目は中心のまま
+
+        // n件目が何周目の何個目かを求める。
+        // 「中心の1件 + 内側の周の合計」を引いた残りが、その周での順番になる。
+        let ring = 1;
+        let startOfRing = 1;                     // その周が始まる通し番号（中心の次は 1）
+        while (n >= startOfRing + perRing(ring)) {
+          startOfRing += perRing(ring);
+          ring++;
+        }
+        const k = n - startOfRing;               // 周の中での順番（0始まり）
+        const ang = (k / perRing(ring)) * Math.PI * 2 - Math.PI / 2;
+
+        const dx = Math.cos(ang) * step * ring;
+        const dy = Math.sin(ang) * step * ring;
+
+        // 画面のピクセルを緯度経度に直す（拡大率に自動で追従する）
+        const pt = map.latLngToContainerPoint([entries[idx].lat, entries[idx].lon]);
+        const moved = map.containerPointToLatLng([pt.x + dx, pt.y + dy]);
+        out[idx] = [moved.lat, moved.lng];
+      });
+    });
+
+    return out;
   }
 
   /* 地図の点を記録IDから引けるようにする（一覧と地図を連動させる） */
@@ -2185,7 +2246,7 @@
     const body =
       '<div class="settings">' +
         '<div class="set">' +
-          '<div><div class="set-label">地図の下地</div><div class="set-desc">淡色は紙に馴染みます。地形は山の陰影、航空写真は実際の地表が見えます。</div></div>' +
+          '<div><div class="set-label">地図の下地</div><div class="set-desc">淡色は紙の台帳に馴染みます。灰色は色が少なく、産地の点が引き立ちます。濃色は暗い画面向けです。</div></div>' +
           '<div class="set-ctl"><select id="s_style">' +
             Object.keys(TILES).map((k) => '<option value="' + k + '"' + (state.settings.mapStyle === k ? ' selected' : '') + '>' + TILES[k].label + '</option>').join('') +
           '</select></div>' +
