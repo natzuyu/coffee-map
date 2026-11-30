@@ -1,6 +1,8 @@
-# コーヒーマップ— 飲んだコーヒーの記録
+# コーヒーマップ — 飲んだコーヒーの記録
 
 飲んだコーヒーのパッケージから **産地・精製方法・焙煎所** を書き留めて、世界地図に自分の足跡として並べるアプリです。写真も記録ごとに残せます。インストールしてオフラインでも動きます。
+
+**公開中: https://natzuyu.github.io/coffee-map/**
 
 ## 起動
 
@@ -46,7 +48,7 @@ window.CA_SETTINGS = {
 
 ### 1. リポジトリを作る
 
-GitHub で新しいリポジトリを作ります（例: `kissa-angya`）。**Public** を選んでください（Private だと Pages が有料プラン限定になります）。
+GitHub で新しいリポジトリを作ります（例: `coffee-map`）。**Public** を選んでください（Private だと Pages が有料プラン限定になります）。
 
 ### 2. このフォルダを push する
 
@@ -57,7 +59,7 @@ git init
 git add .
 git commit -m "コーヒーマップ はじめての公開"
 git branch -M main
-git remote add origin https://github.com/<あなたのユーザー名>/kissa-angya.git
+git remote add origin https://github.com/<あなたのユーザー名>/coffee-map.git
 git push -u origin main
 ```
 
@@ -70,7 +72,7 @@ git push -u origin main
 1〜2分待つと、次のURLで見られます。
 
 ```
-https://<あなたのユーザー名>.github.io/kissa-angya/
+https://natzuyu.github.io/coffee-map/
 ```
 
 このURLを友達に送れば、相手はブラウザで開くだけです。スマホなら「ホーム画面に追加」で、アプリのように使えます。
