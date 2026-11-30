@@ -441,6 +441,27 @@
       const size = z >= 4.6 ? 14 : z >= 3.6 ? 13 : 12;
       const placed = [];   // 画面上で重ならないように配置済みの矩形
 
+      /* 地図の上に浮いている操作部品（凡例・案内・ズーム・帰属）の矩形。
+         国名がここに乗ると読めなくなるので、最初から避ける。
+         画面幅によって位置が変わるため、描くたびに測り直す。 */
+      const uiRects = [];
+      ['.legend', '#mapCaption', '.leaflet-control-zoom', '.leaflet-control-attribution'].forEach((sel) => {
+        const el = document.querySelector(sel);
+        if (!el || el.hidden) return;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        const host = map.getContainer().getBoundingClientRect();
+        // 地図の中の座標に直す
+        uiRects.push({
+          x: r.left - host.left - 6,
+          y: r.top - host.top - 6,
+          w: r.width + 12,
+          h: r.height + 12
+        });
+      });
+
       // 描いた範囲を覚えておく（この範囲内の移動なら描き直さない）
       labelDrawnZoom = z;
       const bounds = map.getBounds();
@@ -468,6 +489,38 @@
           pt.y = Math.min(Math.max(pt.y, 14), sz.y - 14);
         }
         const box = { x: pt.x - w / 2, y: pt.y - h / 2, w: w, h: h };
+
+        // 凡例・案内・ズームなどの上には置かない。
+        // ただし消すのではなく、上下左右へ逃がして置き場所を探す。
+        const hitsUi = (b) => uiRects.some((u) =>
+          b.x < u.x + u.w && b.x + b.w > u.x &&
+          b.y < u.y + u.h && b.y + b.h > u.y);
+
+        if (hitsUi(box)) {
+          const tries = [
+            { dx: 0, dy: -(h + 6) },        // 上
+            { dx: 0, dy: (h + 6) },         // 下
+            { dx: -(w + 8), dy: 0 },        // 左
+            { dx: (w + 8), dy: 0 },         // 右
+            { dx: -(w + 8), dy: -(h + 6) }, // 左上
+            { dx: (w + 8), dy: -(h + 6) }   // 右上
+          ];
+          let ok = false;
+          for (let i = 0; i < tries.length; i++) {
+            const cand = { x: box.x + tries[i].dx, y: box.y + tries[i].dy, w: w, h: h };
+            const sz = map.getSize();
+            // 画面の外には出さない
+            if (cand.x < 4 || cand.y < 4 || cand.x + cand.w > sz.x - 4 || cand.y + cand.h > sz.y - 4) continue;
+            if (hitsUi(cand)) continue;
+            if (placed.some((p) => cand.x < p.x + p.w + 3 && cand.x + cand.w + 3 > p.x &&
+                                    cand.y < p.y + p.h + 2 && cand.y + cand.h + 2 > p.y)) continue;
+            box.x = cand.x; box.y = cand.y; ok = true;
+            break;
+          }
+          // どこにも置けなければ、この国名は諦める（UI を汚すよりよい）
+          if (!ok) return false;
+          pt.x = box.x + w / 2; pt.y = box.y + h / 2;
+        }
 
         const collide = placed.some((p) =>
           box.x < p.x + p.w + 3 && box.x + box.w + 3 > p.x &&
