@@ -46,6 +46,7 @@
     </label>
     <div class="view-switch" role="tablist" aria-label="表示の切り替え">
       <button class="is-on" data-tab="entries" role="tab" type="button">記録<span class="tally" id="countEntries">0</span></button>
+      <button data-tab="rank" role="tab" type="button">順位<span class="tally" id="countRank">0</span></button>
       <button data-tab="groups" role="tab" type="button">分類<span class="tally" id="countGroups">0</span></button>
       <button data-tab="origins" role="tab" type="button">産地<span class="tally" id="countOrigins">0</span></button>
     </div>
@@ -72,6 +73,18 @@
   <div class="page-scroll" id="pageScroll">
     <section id="paneEntries" aria-label="飲んだ記録">
       <div id="entryList"></div>
+    </section>
+    <section id="paneRank" aria-label="順位" hidden>
+      <div class="view-switch view-switch--quiet" id="rankBySeg" role="tablist" aria-label="順位の軸">
+        <button class="is-on" data-rk="rating" role="tab" type="button">総合</button>
+        <button data-rk="aroma" role="tab" type="button">香り</button>
+        <button data-rk="acidity" role="tab" type="button">酸味</button>
+        <button data-rk="sweet" role="tab" type="button">甘み</button>
+        <button data-rk="body" role="tab" type="button">コク</button>
+        <button data-rk="bitter" role="tab" type="button">苦味</button>
+        <button data-rk="after" role="tab" type="button">後味</button>
+      </div>
+      <div id="rankList"></div>
     </section>
     <section id="paneGroups" aria-label="分類" hidden>
       <div class="view-switch view-switch--quiet" id="groupBySeg" role="tablist" aria-label="分類の軸">

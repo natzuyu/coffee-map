@@ -945,6 +945,129 @@ body[data-map="photo"] .jp-label--city{color:#CFC8BA}
 .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 
 /* ============================================================
+   順位（ランキング）
+   ============================================================ */
+#paneRank{padding-bottom:var(--sp-4)}
+
+.rank-head{
+  display:flex;align-items:baseline;gap:var(--sp-2);
+  padding:var(--sp-3) var(--sp-5) var(--sp-2);
+  flex-wrap:wrap;
+}
+.rank-head-title{
+  font-size:var(--fs-xs);
+  font-weight:600;
+  letter-spacing:var(--ls-wide);
+  color:var(--text-2);
+}
+.rank-head-note{
+  margin-left:auto;
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);
+  font-variant-numeric:tabular-nums;
+  color:var(--text-3);
+}
+
+.rank-list{display:flex;flex-direction:column}
+
+.rank-row{
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--sp-3);
+  width:100%;
+  padding:var(--sp-2) var(--sp-5);
+  text-align:left;
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--line-subtle);
+  transition:background-color var(--dur-fast) var(--ease-out);
+}
+.rank-row:hover{background:var(--surface-sunk)}
+.rank-row.is-on{background:var(--accent-wash)}
+
+.rank-num{
+  font-family:var(--font-mono);
+  font-size:var(--fs-sm);
+  font-variant-numeric:tabular-nums;
+  color:var(--text-3);
+  text-align:right;
+  line-height:1;
+}
+/* 上位3件は数字を強くする（色は付けない。地図の標高色と衝突するため） */
+.rank-row.is-first .rank-num,
+.rank-row.is-second .rank-num,
+.rank-row.is-third .rank-num{
+  color:var(--text);
+  font-weight:600;
+  font-size:var(--fs-md);
+}
+.rank-row.is-first .rank-name,
+.rank-row.is-second .rank-name,
+.rank-row.is-third .rank-name{font-weight:600}
+
+.rank-row.is-first .rank-num::after{
+  content:'';
+  display:block;
+  width:14px;height:2px;
+  margin:3px 0 0 auto;
+  background:var(--accent);
+  border-radius:1px;
+}
+
+.rank-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.rank-name{
+  font-size:var(--fs-md);
+  font-weight:500;
+  color:var(--text);
+  line-height:var(--lh-snug);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.rank-sub{
+  font-size:var(--fs-2xs);
+  color:var(--text-3);
+  line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.rank-bar{
+  display:block;
+  position:relative;
+  height:4px;
+  margin-top:4px;
+  background:var(--surface-sunk);
+  border-radius:var(--r-full);
+  overflow:hidden;
+}
+.rank-bar i{
+  position:absolute;left:0;top:0;bottom:0;
+  display:block;
+  border-radius:var(--r-full);
+  transition:width var(--dur-slow) var(--ease-out);
+}
+
+.rank-val{
+  font-family:var(--font-mono);
+  font-size:var(--fs-md);
+  font-variant-numeric:tabular-nums;
+  color:var(--text);
+  line-height:1;
+  text-align:right;
+}
+.rank-val .of{
+  font-size:var(--fs-2xs);
+  color:var(--text-3);
+  margin-left:1px;
+}
+
+.rank-more{
+  padding:var(--sp-3) var(--sp-5);
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);
+  color:var(--text-3);
+  border-top:1px solid var(--line-subtle);
+}
+
+/* ============================================================
    分類
    ============================================================ */
 #paneGroups{padding-bottom:var(--sp-4)}
@@ -1587,6 +1710,21 @@ input[type=range]::-moz-range-thumb{
   .link-btn{min-height:44px;padding:0 var(--sp-3);font-size:var(--fs-md)}
   .head-meta .link-btn{min-height:36px;padding:0 var(--sp-2)}
   .view-switch [data-tab]{min-height:44px}
+  /* 順位の軸は指で押すので高さを確保し、横に流して全部見せる */
+  #rankBySeg{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:var(--sp-2);
+  }
+  #rankBySeg::-webkit-scrollbar{display:none}
+  #rankBySeg [data-rk]{
+    flex:0 0 auto;
+    min-height:36px;
+    padding:0 var(--sp-3);
+    font-size:var(--fs-sm);
+  }
   .entry{padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
   .org-row{min-height:40px}
   .org-cty{min-height:44px}

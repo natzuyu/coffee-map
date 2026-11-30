@@ -23,7 +23,7 @@
   // 旧バージョンの地図スタイル名を引き継がない
   if (!['relief', 'terrain', 'photo'].includes(state.settings.mapStyle)) state.settings.mapStyle = 'relief';
 
-  const view = { tab: 'entries', groupBy: 'origin', search: '', sort: 'recent', process: '', roast: '', selectedId: null };
+  const view = { tab: 'entries', groupBy: 'origin', rankBy: 'rating', search: '', sort: 'recent', process: '', roast: '', selectedId: null };
   let map, pointsLayer, tileLayer, refLayer = null, ghostLayer = null, fileHandle = null, persistTimer = null, quotaWarned = false;
 
   /* ---------------- 標高 → 色（紙の上で読める濃さに調整済み） ---------------- */
@@ -849,6 +849,8 @@
     const hasAny = state.entries.length > 0;
     $('#pageFilters').hidden = !hasAny;
     $('[data-tab="groups"]').hidden = !hasAny;
+    const tabRank = $('[data-tab="rank"]');
+    if (tabRank) tabRank.hidden = !hasAny;
 
     if (!hasAny) {
       box.innerHTML =
@@ -998,6 +1000,107 @@
       case 'roast': return [e.originName, pName(e.process)].filter(Boolean).join(' · ');
       default: return [e.region, e.farm].filter(Boolean).join(' / ') || e.originName;
     }
+  }
+
+  /* ============================================================
+     順位（ランキング）
+     総合評価と、味の6項目それぞれで並べ替える。
+     味の項目は「好み」ではなく「特徴」なので、高い順に並べるだけでは
+     「好き」を意味しない。だから見出しに特徴の言葉を添えて、
+     何の順位なのかが分かるようにする。
+     ============================================================ */
+
+  const TASTE_NAMES = {
+    aroma: '香り', acidity: '酸味', sweet: '甘み',
+    body: 'コク', bitter: '苦味', after: '後味'
+  };
+
+  function renderRank() {
+    const box = $('#rankList');
+    if (!box) return;
+
+    const all = visibleEntries();
+    const key = view.rankBy || 'rating';
+    const isTaste = key !== 'rating';
+
+    // 味の項目は、その項目を入力した記録だけを対象にする（未入力で並ぶと意味がない）
+    let list = all.filter((e) => {
+      if (!isTaste) return true;
+      return e.taste && e.taste[key] != null;
+    });
+
+    $('#countRank').textContent = list.length;
+
+    if (!state.entries.length) {
+      box.innerHTML = '<div class="empty-wrap"><div class="empty">' +
+        '<p class="empty-eyebrow">順位</p>' +
+        '<p class="empty-title">まだ並べる記録がない</p>' +
+        '<p class="empty-text">記録が増えると、評価の高い順や、香り・酸味など味ごとの順位がここに出ます。</p>' +
+        '</div></div>';
+      return;
+    }
+
+    if (!list.length) {
+      box.innerHTML = '<div class="empty-wrap">' +
+        '<p class="empty-title">' + esc(TASTE_NAMES[key] || '') + 'の記録がない</p>' +
+        '<p class="empty-text">この項目を入れた記録がまだありません。記録の「味の内訳」で入れると、ここに順位が出ます。</p>' +
+        '</div>';
+      return;
+    }
+
+    // 高い順。同点は評価、それも同じなら新しい順
+    list = list.slice().sort((a, b) => {
+      const av = isTaste ? clamp(a.taste[key], 1, 9) : (a.rating || 0);
+      const bv = isTaste ? clamp(b.taste[key], 1, 9) : (b.rating || 0);
+      if (bv !== av) return bv - av;
+      if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+      return String(b.drankOn || b.createdAt || '').localeCompare(String(a.drankOn || a.createdAt || ''));
+    });
+
+    // 見出し（何の順位か）
+    const head = isTaste
+      ? '<div class="rank-head"><span class="rank-head-title">' + esc(TASTE_NAMES[key]) + 'が強い順</span>' +
+        '<span class="rank-head-note">' + list.length + '件（この項目を入れた記録）</span></div>'
+      : '<div class="rank-head"><span class="rank-head-title">評価の高い順</span>' +
+        '<span class="rank-head-note">' + list.length + '件</span></div>';
+
+    // 同点は同じ順位にする
+    let rank = 0, prev = null;
+    const rows = list.slice(0, 60).map((e, i) => {
+      const val = isTaste ? clamp(e.taste[key], 1, 9) : (e.rating || 0);
+      if (prev === null || val !== prev) { rank = i + 1; prev = val; }
+      const max = isTaste ? 9 : 10;
+      const pct = Math.round((val / max) * 100);
+      const col = elevColor(e.elevation);
+      const medal = rank === 1 ? ' is-first' : rank === 2 ? ' is-second' : rank === 3 ? ' is-third' : '';
+      return '<button class="rank-row' + medal + '" data-id="' + esc(e.id) + '" type="button">' +
+        '<span class="rank-num">' + rank + '</span>' +
+        '<span class="rank-body">' +
+          '<span class="rank-name">' + esc(e.originName) + (e.farm ? ', ' + esc(e.farm) : '') + '</span>' +
+          '<span class="rank-sub">' + esc([e.roaster || '焙煎所 未入力', pName(e.process), rName(e.roast)].join(' · ')) + '</span>' +
+          '<span class="rank-bar"><i style="width:' + pct + '%;background:' + col + '"></i></span>' +
+        '</span>' +
+        '<span class="rank-val">' + val + '<span class="of">/' + max + '</span></span>' +
+      '</button>';
+    }).join('');
+
+    const more = list.length > 60
+      ? '<div class="rank-more">ほか ' + (list.length - 60) + ' 件（絞り込みで減らせます）</div>'
+      : '';
+
+    box.innerHTML = head + '<div class="rank-list">' + rows + '</div>' + more;
+
+    $$('.rank-row', box).forEach((el) => {
+      el.addEventListener('click', () => selectEntry(el.dataset.id));
+      el.addEventListener('mouseenter', () => {
+        const m = markerById[el.dataset.id];
+        if (m && el.dataset.id !== view.selectedId) m.setStyle({ weight: 2.2, color: '#1F1A15' });
+      });
+      el.addEventListener('mouseleave', () => {
+        const m = markerById[el.dataset.id];
+        if (m && el.dataset.id !== view.selectedId) m.setStyle({ weight: 1.1, color: 'rgba(31,26,21,.72)' });
+      });
+    });
   }
 
   function renderGroups() {
@@ -1554,6 +1657,7 @@
   function render() {
     renderFilters();
     renderList();
+    renderRank();
     renderGroups();
     renderOrigins();
     renderStats();
@@ -2650,9 +2754,21 @@
         t.classList.add('is-on');
         view.tab = t.dataset.tab;
         $('#paneEntries').hidden = view.tab !== 'entries';
+        const pr = $('#paneRank');
+        if (pr) pr.hidden = view.tab !== 'rank';
         $('#paneGroups').hidden = view.tab !== 'groups';
         const po = $('#paneOrigins');
         if (po) po.hidden = view.tab !== 'origins';
+        $('#pageScroll').scrollTop = 0;
+      });
+    });
+
+    $$('#rankBySeg [data-rk]').forEach((b) => {
+      b.addEventListener('click', () => {
+        $$('#rankBySeg [data-rk]').forEach((x) => x.classList.remove('is-on'));
+        b.classList.add('is-on');
+        view.rankBy = b.dataset.rk;
+        renderRank();
         $('#pageScroll').scrollTop = 0;
       });
     });
