@@ -610,10 +610,14 @@
     groups.forEach((idxs) => {
       if (idxs.length === 1) return;
 
-      // 間隔は「一番大きい点の直径＋余白」で決める。全部が同じ大きさとは限らないので最大を取る
+      // 間隔は「一番大きい点の直径＋余白」で決める。
+      // 実際の半径は描画側で touchBonus（指操作なら+3.5）が足されるので、それも含める。
+      const touchBonus = matchMedia('(pointer:coarse)').matches ? 3.5 : 0;
       let maxR = 8;
-      idxs.forEach((i) => { maxR = Math.max(maxR, 5 + clamp(entries[i].rating || 5, 1, 10) * 0.62); });
-      const step = maxR * 2.15 + 3;
+      idxs.forEach((i) => {
+        maxR = Math.max(maxR, 5 + clamp(entries[i].rating || 5, 1, 10) * 0.62 + touchBonus);
+      });
+      const step = maxR * 2 + 6;                 // 直径＋すきま
 
       // 周ごとの定員。内側から 6, 12, 18 と増やす
       const perRing = (ring) => (ring === 1 ? 6 : 6 * ring);
@@ -1048,6 +1052,7 @@
       '</div>' +
 
       '<div class="detail-actions">' +
+        '<span class="swipe-hint" aria-hidden="true">' + swipeHint(e) + '</span>' +
         '<button class="link-btn" data-act="fly" type="button">地図で示す</button>' +
         '<button class="link-btn" data-act="edit" type="button">編集</button>' +
         '<span class="spacer"></span>' +
@@ -1085,6 +1090,71 @@
         });
       });
     });
+
+    // 左右のスワイプで、一覧の前後の記録へ移る
+    bindDetailSwipe(box, e);
+  }
+
+  /* ============================================================
+     詳細パネルのスワイプ
+     指で左右に払うと、一覧の並び順で前後の記録に切り替わる。
+     地図の操作と取り合いにならないよう、詳細パネルの中だけで受ける。
+     ============================================================ */
+
+  /* 「3 / 8」のように、いま何件目かを出す。スワイプできる手がかりにもなる */
+  function swipeHint(e) {
+    const list = visibleEntries();
+    const i = list.findIndex((x) => x.id === e.id);
+    if (i < 0 || list.length < 2) return '';
+    return '<span class="swipe-hint-arrows">‹</span>' +
+      '<span class="swipe-hint-num">' + (i + 1) + '<span class="of">/' + list.length + '</span></span>' +
+      '<span class="swipe-hint-arrows">›</span>';
+  }
+
+  function bindDetailSwipe(box, e) {
+    const scroller = $('.detail-scroll', box) || box;
+    let sx = 0, sy = 0, tracking = false, moved = false;
+
+    const onStart = (ev) => {
+      if (ev.touches && ev.touches.length !== 1) { tracking = false; return; }
+      const t = ev.touches ? ev.touches[0] : ev;
+      sx = t.clientX; sy = t.clientY;
+      tracking = true; moved = false;
+    };
+    const onMove = (ev) => {
+      if (!tracking) return;
+      const t = ev.touches ? ev.touches[0] : ev;
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      // 横に十分動いて、縦より横が大きいときだけ「払った」とみなす
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) moved = true;
+    };
+    const onEnd = (ev) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = (ev.changedTouches && ev.changedTouches[0]) || ev;
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (!moved || Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+      const list = visibleEntries();
+      const i = list.findIndex((x) => x.id === e.id);
+      if (i < 0) return;
+      // 左へ払う = 次の記録、右へ払う = 前の記録
+      const next = dx < 0 ? list[i + 1] : list[i - 1];
+      if (!next) {
+        toast(dx < 0 ? 'これが最後の記録です' : 'これが最初の記録です');
+        return;
+      }
+      selectEntry(next.id);
+    };
+
+    scroller.addEventListener('touchstart', onStart, { passive: true });
+    scroller.addEventListener('touchmove', onMove, { passive: true });
+    scroller.addEventListener('touchend', onEnd, { passive: true });
+
+    // マウスでも試せるように（PCでの確認用）
+    scroller.addEventListener('mousedown', (ev) => { if (ev.button === 0) onStart(ev); });
+    scroller.addEventListener('mousemove', onMove);
+    scroller.addEventListener('mouseup', onEnd);
   }
 
   function openLightbox(src) {

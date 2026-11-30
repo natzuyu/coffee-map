@@ -95,9 +95,12 @@
   --z-panel:   20;
   --z-detail:  30;
   --z-sheet:   40;
-  --z-popover: 60;
-  --z-modal:   70;
-  --z-toast:   80;
+  /* ポップオーバーはモーダルの上に出す。
+     フォームの中で産地を検索したとき、候補がモーダルに隠れないようにするため。 */
+  --z-modal:    70;
+  --z-popover:  80;
+  --z-lightbox: 90;
+  --z-toast:   100;
 
   /* ---------- 既定の枠線・書体 ---------- */
   --font-sans: "Yu Gothic UI", "YuGothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;

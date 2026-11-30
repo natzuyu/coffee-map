@@ -905,6 +905,21 @@ body[data-map="photo"] .jp-label--city{color:#CFC8BA}
   flex:0 0 auto;
 }
 .detail-actions .spacer{flex:1 1 auto}
+
+/* スワイプで前後の記録に移れることを示す */
+.swipe-hint{
+  display:inline-flex;align-items:center;gap:2px;
+  margin-right:var(--sp-2);
+  font-family:var(--font-mono);
+  font-size:var(--fs-2xs);
+  font-variant-numeric:tabular-nums;
+  color:var(--text-3);
+  line-height:1;
+  user-select:none;
+}
+.swipe-hint-arrows{font-size:12px;opacity:.55;line-height:1}
+.swipe-hint-num{display:inline-flex;align-items:baseline;gap:1px;padding:0 2px}
+.swipe-hint-num .of{opacity:.6}
 .detail-actions .link-btn{
   min-height:30px;
   padding:0 var(--sp-2);
