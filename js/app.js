@@ -206,7 +206,7 @@
      非商用なら月500万リクエストまで無料。
      キーは settings.js に書く（無くても地図以外は動く）。
      ============================================================ */
-  const CARTO_KEY = (window.CA_SETTINGS && window.CA_SETTINGS.cartoKey) || '';
+  const CARTO_KEY = (window.CA_SETTINGS && window.CA_SETTINGS.cartoKey) || 'cb1_5i9s_1_cb026eb45a21fba3fe76eee4';
   const CARTO_SUB = 'abcd';
 
   function cartoUrl(style) {
