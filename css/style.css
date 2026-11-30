@@ -1597,7 +1597,7 @@ input[type=range]::-moz-range-thumb{
 }
 
 .sheet-grip{display:none}
-@media (max-width:760px){ .sheet-grip{display:flex} }
+@media (max-width:900px){ .sheet-grip{display:flex} }
 
 /* ============================================================
    動きを減らす設定

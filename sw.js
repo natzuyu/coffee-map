@@ -11,8 +11,8 @@
    ルート配信でも、同じファイルがそのまま動く。
    ============================================================ */
 
-const CACHE_NAME = 'atlas-app-v3';
-const TILE_CACHE = 'atlas-tiles-carto-v2';
+const CACHE_NAME = 'atlas-app-v4';
+const TILE_CACHE = 'atlas-tiles-carto-v3';
 
 /* この Service Worker が置かれている場所。サブパス配信の基準になる */
 const BASE = new URL('./', self.location.href);
@@ -117,9 +117,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* それ以外の自前ファイル: キャッシュ優先。裏で静かに更新する */
+  /* それ以外の自前ファイル:
+     CSS と JS は「ネットワーク優先」。更新したのに古い画面が出続けるのを防ぐ。
+     取れないときだけキャッシュに落ちるので、オフラインでも動く。
+     フォントやアイコンは中身が変わらないので、キャッシュ優先のまま。 */
+  const isCode = /\.(css|js)$/i.test(url.pathname);
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+
+    if (isCode) {
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      } catch (e) {
+        const hit = await cache.match(req);
+        return hit || Response.error();
+      }
+    }
+
     const hit = await cache.match(req);
     if (hit) {
       fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
@@ -133,4 +150,16 @@ self.addEventListener('fetch', (event) => {
       return Response.error();
     }
   })());
+});
+
+/* ページからの合図を受ける */
+self.addEventListener('message', (event) => {
+  // 新しい版に切り替えてよい、という合図
+  if (event.data && event.data.type === 'skip-waiting') {
+    self.skipWaiting();
+    return;
+  }
+  if (event.data === 'version' && event.source) {
+    event.source.postMessage({ type: 'version', version: CACHE_NAME });
+  }
 });

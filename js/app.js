@@ -1112,11 +1112,19 @@
   }
 
   function bindDetailSwipe(box, e) {
-    const scroller = $('.detail-scroll', box) || box;
+    // パネル全体で受ける。本文の外（ヘッダ・写真・評価の帯）でも払えるようにする。
+    // ただしボタンやスライダーの上では邪魔しない。
+    const target = box;
     let sx = 0, sy = 0, tracking = false, moved = false;
 
     const onStart = (ev) => {
       if (ev.touches && ev.touches.length !== 1) { tracking = false; return; }
+      // 操作部品の上から始まったら無視する
+      const t0 = ev.target;
+      if (t0 && t0.closest && t0.closest('button, a, input, select, textarea, [data-act], [data-photo]')) {
+        tracking = false;
+        return;
+      }
       const t = ev.touches ? ev.touches[0] : ev;
       sx = t.clientX; sy = t.clientY;
       tracking = true; moved = false;
@@ -1147,14 +1155,14 @@
       selectEntry(next.id);
     };
 
-    scroller.addEventListener('touchstart', onStart, { passive: true });
-    scroller.addEventListener('touchmove', onMove, { passive: true });
-    scroller.addEventListener('touchend', onEnd, { passive: true });
+    target.addEventListener('touchstart', onStart, { passive: true });
+    target.addEventListener('touchmove', onMove, { passive: true });
+    target.addEventListener('touchend', onEnd, { passive: true });
 
     // マウスでも試せるように（PCでの確認用）
-    scroller.addEventListener('mousedown', (ev) => { if (ev.button === 0) onStart(ev); });
-    scroller.addEventListener('mousemove', onMove);
-    scroller.addEventListener('mouseup', onEnd);
+    target.addEventListener('mousedown', (ev) => { if (ev.button === 0) onStart(ev); });
+    target.addEventListener('mousemove', onMove);
+    target.addEventListener('mouseup', onEnd);
   }
 
   function openLightbox(src) {
@@ -1940,10 +1948,25 @@
         } else if (e.key === 'Escape') { close(); }
         else if (e.key === 'Tab') { close(); }
       });
-      pop.addEventListener('mousedown', (e) => {
-        const btn = e.target.closest('[data-oid]');
-        if (btn) { e.preventDefault(); choose(originById(btn.dataset.oid)); }
-      });
+      /* 候補の選択。
+         タッチ端末では click しか来ないので、click も受ける。
+         同じタップで mousedown と click の両方が来る環境があるため、
+         直前に選んだものは無視して二重処理を防ぐ。 */
+      let lastPick = 0;
+      const pickFrom = (e) => {
+        const btn = e.target.closest && e.target.closest('[data-oid]');
+        if (!btn) return false;
+        const now = Date.now();
+        if (now - lastPick < 350) return true;   // 二度目は捨てる
+        lastPick = now;
+        e.preventDefault();
+        const o = originById(btn.dataset.oid);
+        if (o) choose(o);
+        return true;
+      };
+      pop.addEventListener('mousedown', pickFrom);
+      pop.addEventListener('click', pickFrom);
+      pop.addEventListener('touchstart', pickFrom, { passive: false });
       input.addEventListener('blur', () => { setTimeout(close, 140); });
       const onScroll = () => { if (!pop.hidden) placePop(); };
       const sheetBody = document.querySelector('.sheet-body');
@@ -2517,11 +2540,41 @@
       if (grip) grip.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
     if (grip) grip.onclick = () => toggleSheet();
+
+    /* シートのつまみを上下に払っても開閉できるようにする。
+       つまみは指で押しやすいよう高さを取ってあり、上へ払うと開く。 */
+    if (grip) {
+      let gy = 0, gt = false, gMoved = false;
+      const gStart = (ev) => {
+        if (ev.touches && ev.touches.length !== 1) { gt = false; return; }
+        const t = ev.touches ? ev.touches[0] : ev;
+        gy = t.clientY; gt = true; gMoved = false;
+      };
+      const gMove = (ev) => {
+        if (!gt) return;
+        const t = ev.touches ? ev.touches[0] : ev;
+        const dy = t.clientY - gy;
+        if (Math.abs(dy) > 10) gMoved = true;
+      };
+      const gEnd = (ev) => {
+        if (!gt) return;
+        gt = false;
+        const t = (ev.changedTouches && ev.changedTouches[0]) || ev;
+        const dy = t.clientY - gy;
+        if (!gMoved || Math.abs(dy) < 28) return;
+        // 上へ払う = 開く、下へ払う = 閉じる
+        toggleSheet(dy < 0);
+      };
+      grip.addEventListener('touchstart', gStart, { passive: true });
+      grip.addEventListener('touchmove', gMove, { passive: true });
+      grip.addEventListener('touchend', gEnd, { passive: true });
+    }
+
     // 記録を選んだらシートを閉じて地図を見せる
     if (pageEl) {
       pageEl.addEventListener('click', (e) => {
         if (e.target.closest('.entry, .group-row, .org-row')) {
-          if (window.matchMedia('(max-width:760px)').matches) toggleSheet(false);
+          if (window.matchMedia('(max-width:900px)').matches) toggleSheet(false);
         }
       });
     }

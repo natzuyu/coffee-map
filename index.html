@@ -147,8 +147,31 @@
 <script>
   // オフライン起動のための登録。file:// で開いた時は動かないので静かに諦める。
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    // 新しい版が見つかったら、一度だけ自動で読み込み直す。
+    // これを入れないと、更新しても古い画面のままになり続ける。
+    var reloadedForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloadedForUpdate) return;
+      reloadedForUpdate = true;
+      location.reload();
+    });
+
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        // 起動のたびに新しい版があるか見に行く
+        reg.update().catch(function () {});
+        // すでに待機中の版があれば、すぐ入れ替える
+        if (reg.waiting) reg.waiting.postMessage({ type: 'skip-waiting' });
+        reg.addEventListener('updatefound', function () {
+          var sw = reg.installing;
+          if (!sw) return;
+          sw.addEventListener('statechange', function () {
+            if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+              sw.postMessage({ type: 'skip-waiting' });
+            }
+          });
+        });
+      }).catch(function () {});
     });
   }
 </script>
